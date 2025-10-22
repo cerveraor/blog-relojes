@@ -1,0 +1,39 @@
+name: Actualización automática de RSS
+
+on:
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: |
+          pip install feedparser beautifulsoup4 python-slugify
+
+      - name: Ejecutar script
+        run: python scripts/fetch_feeds.py
+
+      - name: Subir cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _posts || true
+          if git diff --cached --quiet; then
+            echo "No hay cambios que subir"
+          else
+            git commit -m "Añadidos nuevos artículos desde RSS"
+            git push
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
